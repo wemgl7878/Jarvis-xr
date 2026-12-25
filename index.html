@@ -36,7 +36,7 @@ input{width:100%;background:#06101c;border:1px solid var(--line);border-radius:1
 <div class="controls"><button class="primary" id="mic">🎙 PARLER À JARVIS</button><button id="speak">🔊 Répéter</button></div>
 <div class="row"><input id="entry" placeholder="Écris une commande…" autocomplete="off"><button id="send">Envoyer</button></div>
 <section class="panel"><div style="color:var(--cyan);font-size:12px;letter-spacing:.12em;margin-bottom:8px">MÉMOIRE LOCALE</div><div class="mem" id="memory"></div><div class="row" style="margin-top:10px"><button id="save">Enregistrer une note</button><button id="clear">Effacer mémoire</button></div></section>
-<div class="small">Prototype d’interface Jarvis. Les commandes et notes sont locales à ce navigateur. Ce prototype n’est pas encore connecté à un modèle IA : il ne peut pas répondre librement à toutes les questions ni contrôler l’iPhone. La reconnaissance vocale dépend des fonctions disponibles dans Safari et peut nécessiter Internet.</div>
+<div class="small">Jarvis utilise un cerveau IA distant. Les notes restent locales à ce navigateur. L’accès aux rappels et le contrôle de l’iPhone nécessitent des intégrations et autorisations supplémentaires.</div>
 </main>
 <script>
 const reply=document.getElementById('reply'),status=document.getElementById('status'),entry=document.getElementById('entry'),memory=document.getElementById('memory');
@@ -44,13 +44,26 @@ let lastReply=reply.textContent;
 function say(t){reply.textContent=t;lastReply=t;status.textContent='RÉPONSE PRÊTE';if('speechSynthesis'in window){speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';u.rate=.92;u.pitch=.82;speechSynthesis.speak(u)}}
 function load(){let a=JSON.parse(localStorage.getItem('jarvis_notes')||'[]');memory.innerHTML=a.length?a.map(x=>'<div>'+escapeHtml(x)+'</div>').join(''):'<div>Aucune note enregistrée.</div>'}
 function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function handle(t){let q=t.toLowerCase().trim();if(!q)return;
-if(q.includes('bonjour')||q.includes('salut'))say('Bonjour. Je suis Jarvis. Que puis-je faire pour vous ?');
-else if(q.includes('heure'))say('Pour connaître l’heure exacte, consulte l’horloge de ton iPhone. Je n’ai pas encore accès à ses données système.');
-else if(q.includes('mémoire')||q.includes('note'))say('La mémoire locale est disponible dans le panneau en dessous. Tu peux enregistrer une note avec le bouton prévu.');
-else if(q.includes('qui es-tu')||q.includes('qui es tu'))say('Je suis Jarvis, un prototype d’assistant personnel. Mon interface et ma voix sont actives, mais mon cerveau conversationnel doit encore être connecté.');
-else if(q.includes('aide')||q.includes('commandes'))say('Pour le moment, tu peux me saluer, demander qui je suis, consulter le panneau mémoire ou enregistrer une note. Le cerveau IA complet est une prochaine étape.');
-else say('Commande reçue : '+t+'. Mon moteur conversationnel n’est pas encore connecté. Cette interface est la première brique de Jarvis.');
+async function handle(t){
+  const message=t.trim();
+  if(!message)return;
+  status.textContent='JARVIS RÉFLÉCHIT…';
+  reply.textContent='Je réfléchis…';
+  try{
+    const previous=localStorage.getItem('jarvis_previous_response_id');
+    const res=await fetch('https://soft-boat-8947.wemgl7878.workers.dev/chat',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({message,previous_response_id:previous||undefined})
+    });
+    const data=await res.json();
+    if(!res.ok)throw new Error(data.error||'Erreur de connexion ('+res.status+').');
+    if(data.response_id)localStorage.setItem('jarvis_previous_response_id',data.response_id);
+    say(data.reply||'Je n’ai pas reçu de réponse.');
+  }catch(err){
+    say('Je ne peux pas joindre mon cerveau pour le moment : '+err.message);
+    status.textContent='CONNEXION À VÉRIFIER';
+  }
 }
 document.getElementById('send').onclick=()=>{let t=entry.value;entry.value='';handle(t)};
 entry.addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('send').click()});
