@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050b16">
+<title>JARVIS — Interface personnelle</title>
+<style>
+:root{--bg:#050b16;--cyan:#54e8ff;--blue:#1479bc;--muted:#91a9bd;--panel:#0b1727;--line:#17374e}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#12324b 0,#07111e 38%,#030711 100%);color:#eaf8ff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+main{max-width:560px;margin:auto;padding:26px 18px calc(30px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:18px}
+header{width:100%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:14px}
+.brand{letter-spacing:.22em;font-size:19px;color:var(--cyan);font-weight:700}.status{font-size:11px;color:#8ce5b5;letter-spacing:.12em}
+.orb-wrap{margin:18px 0 4px;position:relative;width:210px;height:210px;display:grid;place-items:center}
+.orb{width:150px;height:150px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#c9ffff 0,#4bdfff 9%,#1479bc 35%,#07152b 72%);box-shadow:0 0 25px #35caff88,0 0 70px #087ecb55,inset 0 0 24px #d5ffff66;animation:pulse 3s ease-in-out infinite}
+.orb:before,.orb:after{content:"";position:absolute;inset:7px;border-radius:50%;border:1px solid #53dcff88;animation:spin 12s linear infinite}.orb:after{inset:0;border-style:dashed;opacity:.5;animation:spin 25s linear infinite reverse}
+@keyframes pulse{50%{transform:scale(1.05);box-shadow:0 0 40px #35caffaa,0 0 100px #087ecb77}}@keyframes spin{to{transform:rotate(360deg)}}
+h1{font-size:14px;font-weight:500;letter-spacing:.16em;color:var(--muted);margin:0}
+.panel{width:100%;background:#081525cc;border:1px solid var(--line);border-radius:16px;padding:15px}
+.reply{min-height:74px;line-height:1.5;color:#d9f5ff;font-size:15px}
+.controls{width:100%;display:flex;gap:10px}
+button{border:1px solid #28607e;background:linear-gradient(180deg,#12334c,#0a1a2b);color:#dffaff;border-radius:12px;padding:14px 12px;font-size:14px;cursor:pointer}
+button.primary{background:linear-gradient(180deg,#1c9ed0,#11618e);border-color:#52dfff;flex:1;font-weight:700}
+button:active{transform:scale(.98)}
+input{width:100%;background:#06101c;border:1px solid var(--line);border-radius:10px;padding:13px;color:white;font-size:16px}
+.row{display:flex;gap:8px;width:100%}.row button{white-space:nowrap}
+.small{font-size:12px;color:var(--muted);line-height:1.45}
+.mem{width:100%;max-height:150px;overflow:auto;font-size:13px;color:#a8c9db}.mem div{padding:7px 0;border-bottom:1px solid #102638}
+</style>
+</head>
+<body><main>
+<header><div class="brand">J.A.R.V.I.S.</div><div class="status" id="status">SYSTÈME EN LIGNE</div></header>
+<div class="orb-wrap"><div class="orb"></div></div>
+<h1>ASSISTANT PERSONNEL • PROTOTYPE LOCAL</h1>
+<section class="panel" style="width:100%"><div class="reply" id="reply">Bonjour. Interface Jarvis initialisée. Appuie sur le micro ou écris une commande.</div></section>
+<div class="controls"><button class="primary" id="mic">🎙 PARLER À JARVIS</button><button id="speak">🔊 Répéter</button></div>
+<div class="row"><input id="entry" placeholder="Écris une commande…" autocomplete="off"><button id="send">Envoyer</button></div>
+<section class="panel"><div style="color:var(--cyan);font-size:12px;letter-spacing:.12em;margin-bottom:8px">MÉMOIRE LOCALE</div><div class="mem" id="memory"></div><div class="row" style="margin-top:10px"><button id="save">Enregistrer une note</button><button id="clear">Effacer mémoire</button></div></section>
+<div class="small">Prototype d’interface Jarvis. Les commandes et notes sont locales à ce navigateur. Ce prototype n’est pas encore connecté à un modèle IA : il ne peut pas répondre librement à toutes les questions ni contrôler l’iPhone. La reconnaissance vocale dépend des fonctions disponibles dans Safari et peut nécessiter Internet.</div>
+</main>
+<script>
+const reply=document.getElementById('reply'),status=document.getElementById('status'),entry=document.getElementById('entry'),memory=document.getElementById('memory');
+let lastReply=reply.textContent;
+function say(t){reply.textContent=t;lastReply=t;status.textContent='RÉPONSE PRÊTE';if('speechSynthesis'in window){speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';u.rate=.92;u.pitch=.82;speechSynthesis.speak(u)}}
+function load(){let a=JSON.parse(localStorage.getItem('jarvis_notes')||'[]');memory.innerHTML=a.length?a.map(x=>'<div>'+escapeHtml(x)+'</div>').join(''):'<div>Aucune note enregistrée.</div>'}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function handle(t){let q=t.toLowerCase().trim();if(!q)return;
+if(q.includes('bonjour')||q.includes('salut'))say('Bonjour. Je suis Jarvis. Que puis-je faire pour vous ?');
+else if(q.includes('heure'))say('Pour connaître l’heure exacte, consulte l’horloge de ton iPhone. Je n’ai pas encore accès à ses données système.');
+else if(q.includes('mémoire')||q.includes('note'))say('La mémoire locale est disponible dans le panneau en dessous. Tu peux enregistrer une note avec le bouton prévu.');
+else if(q.includes('qui es-tu')||q.includes('qui es tu'))say('Je suis Jarvis, un prototype d’assistant personnel. Mon interface et ma voix sont actives, mais mon cerveau conversationnel doit encore être connecté.');
+else if(q.includes('aide')||q.includes('commandes'))say('Pour le moment, tu peux me saluer, demander qui je suis, consulter le panneau mémoire ou enregistrer une note. Le cerveau IA complet est une prochaine étape.');
+else say('Commande reçue : '+t+'. Mon moteur conversationnel n’est pas encore connecté. Cette interface est la première brique de Jarvis.');
+}
+document.getElementById('send').onclick=()=>{let t=entry.value;entry.value='';handle(t)};
+entry.addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('send').click()});
+document.getElementById('speak').onclick=()=>say(lastReply);
+document.getElementById('mic').onclick=()=>{let SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){say('La reconnaissance vocale n’est pas disponible dans ce navigateur. Utilise le champ de texte.');return}let r=new SR();r.lang='fr-FR';r.interimResults=false;status.textContent='ÉCOUTE EN COURS';r.onresult=e=>handle(e.results[0][0].transcript);r.onerror=()=>{status.textContent='MICRO INDISPONIBLE';say('Je n’ai pas pu capter la voix. Vérifie l’autorisation du micro et réessaie.')};r.onend=()=>status.textContent='SYSTÈME EN LIGNE';r.start()};
+document.getElementById('save').onclick=()=>{let n=prompt('Quelle note Jarvis doit-il garder ?');if(n){let a=JSON.parse(localStorage.getItem('jarvis_notes')||'[]');a.unshift(n);localStorage.setItem('jarvis_notes',JSON.stringify(a));load();say('Note enregistrée dans la mémoire locale.')}};
+document.getElementById('clear').onclick=()=>{if(confirm('Effacer toutes les notes locales ?')){localStorage.removeItem('jarvis_notes');load();say('Mémoire locale effacée.')}};
+load();
+</script></body></html>
